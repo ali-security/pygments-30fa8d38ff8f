@@ -3,7 +3,7 @@
     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
     Checks that inputs which made some lexers backtrack for minutes or
-    longer (CVE-2022-40896) are tokenized quickly.
+    longer (CVE-2022-40896, CVE-2026-4539) are tokenized quickly.
 
     :copyright: Copyright 2006-2021 by the Pygments team, see AUTHORS.
     :license: BSD, see LICENSE for details.
@@ -13,8 +13,8 @@ import time
 
 import pytest
 
-from pygments.lexers import AutoItLexer, FantomLexer, PropertiesLexer, \
-    SmithyLexer
+from pygments.lexers import AdlLexer, AutoItLexer, FantomLexer, \
+    PropertiesLexer, SmithyLexer
 
 # Generous, so that the tests do not fail when starved for CPU time.
 MAX_TIME = 5
@@ -85,3 +85,20 @@ def test_autoit_backtracking(text):
 )
 def test_fantom_backtracking(text):
     assert_fast_tokenization(FantomLexer(), text)
+
+
+@pytest.mark.parametrize(
+    'text',
+    (
+        # long run of blanks followed by an unexpected character
+        ' ' * 30000 + 'a',
+        '\t' * 30000 + 'x',
+        # long word that is not an archetype id
+        'A' * 30000 + '-',
+        # long run of hex digits in the metadata that is not a GUID
+        'archetype (uid=' + 'A' * 30000 + '-)',
+    ),
+    ids=('blanks', 'tabs', 'long-word', 'guid'),
+)
+def test_adl_backtracking(text):
+    assert_fast_tokenization(AdlLexer(), text)
